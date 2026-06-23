@@ -1,0 +1,242 @@
+---
+title: "Project Document"
+output: html_document
+date: "2026-04-20"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(ggridges)
+library(ggplot2)
+library(ggridges)
+library(dplyr)
+```
+
+# The Three Point Revolution: Change in Human Trends
+
+## The Death of the Mid-Range: A Story of Statistical Evolution
+
+Over the last two decades, the NBA has undergone an extreme transformation: a "Three-Point Revolution" that has effectively rendered the traditional mid-range jumper obsolete in favor of shots at the rim and beyond the arc. This project, "The Three Point Revolution: Change in Human Trends" investigates how professional athletes, some of the most specialized humans on the planet, adapted their entire style of play to align with the mathematical reality of Expected Points Per Shot (PPS).
+
+By analyzing spatial shot data from several years from 2004-2024, I aim to show that this trend was not a mere change in "style," but a calculated response to the shifting efficiency landscape within the league. Throughout this document, we will see the visual migration of the league. We see the traditional "Big Man" move from the paint to the perimeter and the "dead zones" of the mid-range disappear.
+
+## The Shift
+
+To understand the modern NBA, we first have to look at the sheer scale of the change. For decades, the game was played from the "inside out," but as the 2000s progressed, a quiet shift began. The following visualizations show a league-wide migration. The line graph tracks the literal exchange of two-point attempts for three-pointers, while the animated heatmap allows us to watch the "gravity" of the game pull players away from the basket and toward the perimeter.
+
+```{=html}
+<div class='tableauPlaceholder' id='viz1776656085913' style='position: relative'><noscript><a href='#'><img alt='HeatMap - 2024 ' src='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;NB&#47;NBAShotEvolution-DylanLee&#47;HeatMap&#47;1_rss.png' style='border: none' /></a></noscript><object class='tableauViz'  style='display:none;'><param name='host_url' value='https%3A%2F%2Fpublic.tableau.com%2F' /> <param name='embed_code_version' value='3' /> <param name='site_root' value='' /><param name='name' value='NBAShotEvolution-DylanLee&#47;HeatMap' /><param name='tabs' value='no' /><param name='toolbar' value='yes' /><param name='static_image' value='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;NB&#47;NBAShotEvolution-DylanLee&#47;HeatMap&#47;1.png' /> <param name='animate_transition' value='yes' /><param name='display_static_image' value='yes' /><param name='display_spinner' value='yes' /><param name='display_overlay' value='yes' /><param name='display_count' value='yes' /><param name='language' value='en-US' /><param name='filter' value='publish=yes' /></object></div>                <script type='text/javascript'>                    var divElement = document.getElementById('viz1776656085913');                    var vizElement = divElement.getElementsByTagName('object')[0];                    vizElement.style.width='100%';vizElement.style.height=(divElement.offsetWidth*0.75)+'px';                    var scriptElement = document.createElement('script');                    scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';                    vizElement.parentNode.insertBefore(scriptElement, vizElement);                </script>
+```
+
+Blue represents higher shot density while red represents lower shot density.
+
+```{=html}
+<div class='tableauPlaceholder' id='viz1776656514667' style='position: relative'><noscript><a href='#'><img alt='Line Graph of Percentage of Shot Type ' src='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;NB&#47;NBALineGraph-DylanLee&#47;LineGraph&#47;1_rss.png' style='border: none' /></a></noscript><object class='tableauViz'  style='display:none;'><param name='host_url' value='https%3A%2F%2Fpublic.tableau.com%2F' /> <param name='embed_code_version' value='3' /> <param name='site_root' value='' /><param name='name' value='NBALineGraph-DylanLee&#47;LineGraph' /><param name='tabs' value='no' /><param name='toolbar' value='yes' /><param name='static_image' value='https:&#47;&#47;public.tableau.com&#47;static&#47;images&#47;NB&#47;NBALineGraph-DylanLee&#47;LineGraph&#47;1.png' /> <param name='animate_transition' value='yes' /><param name='display_static_image' value='yes' /><param name='display_spinner' value='yes' /><param name='display_overlay' value='yes' /><param name='display_count' value='yes' /><param name='language' value='en-US' /><param name='filter' value='publish=yes' /></object></div>                <script type='text/javascript'>                    var divElement = document.getElementById('viz1776656514667');                    var vizElement = divElement.getElementsByTagName('object')[0];                    vizElement.style.width='100%';vizElement.style.height=(divElement.offsetWidth*0.75)+'px';                    var scriptElement = document.createElement('script');                    scriptElement.src = 'https://public.tableau.com/javascripts/api/viz_v1.js';                    vizElement.parentNode.insertBefore(scriptElement, vizElement);                </script>
+```
+
+## The Distribution
+
+While the heatmap shows us where players are standing, it doesn't quite capture 
+the density of this change. By looking at the following plot of shot distances 
+across different eras, we can see the statistical distribution morphing. Notice 
+how the peaks in 2004 were heavily focused extremely close to the basket, along 
+with a significant bulge in the mid-range section, between 15 and 20ft. However, 
+by 2024, the distribution leaned much more towards the three point line around 
+25ft. In addition, the shots around the rim were slightly less frequent and 
+more spread out in the 3 to 6ft range.
+
+```{r, echo = FALSE, message = FALSE, warning = FALSE}
+df_2004 <- read.csv("NBA_2004_Shots.csv") 
+df_2010 <- read.csv("NBA_2010_Shots.csv")
+df_2015 <- read.csv("NBA_2015_Shots.csv")
+df_2019 <- read.csv("NBA_2019_Shots.csv")
+df_2024 <- read.csv("NBA_2024_Shots.csv")
+
+all_shots <- bind_rows(df_2004, df_2010, df_2015, df_2019, df_2024)
+
+all_shots <- all_shots %>%
+  mutate(Decade = case_when(
+    SEASON_1 <= 2009 ~ "2000s",
+    SEASON_1 <= 2014 ~ "2010-14",
+    SEASON_1 <= 2019 ~ "2015-19",
+    SEASON_1 >= 2020 ~ "2020s"
+  )) %>%
+  filter(!is.na(SHOT_DISTANCE), SHOT_DISTANCE >= 0, SHOT_DISTANCE <= 35)
+
+all_shots$Decade <- factor(all_shots$Decade, 
+                           levels = c("2000s", "2010-14", "2015-19", "2020s"))
+
+plot1 <- ggplot(all_shots, aes(x = SHOT_DISTANCE, y = Decade, fill = Decade)) +
+  geom_density_ridges(alpha = 0.7, scale = 1.5,
+                      quantile_lines = TRUE, quantiles = 2) +
+  scale_fill_manual(values = hcl.colors(4, palette = "Zissou 1")) +
+  scale_x_continuous(breaks = seq(0, 35, by = 5),
+                     labels = paste0(seq(0, 35, by = 5), " ft")) +
+  theme_ridges() +
+  theme(legend.position = "none") +
+  labs(title = "The Three-Point Revolution: Shot Distance by Era",
+       subtitle = "Vertical line shows median shot distance",
+       x = "Shot Distance (ft)", y = "Era")
+
+plot1
+```
+
+## The Reality of the Mid-Range
+
+This much more prominent "valley" in the data represents a fundamental change 
+in how teams categorize the court. It isn't just that players are shooting 
+further; they are strategically avoiding specific zones. By breaking the court 
+into categorical zones, we can see the mid-range shot disappear in real time. 
+The mid-range hasn't just become less popular, it has become a strategic 
+liability.
+
+```{r, echo = FALSE, message = FALSE, warning = FALSE}
+df1 <- all_shots %>%
+  mutate(shot_zone = case_when(
+    SHOT_DISTANCE <= 4 ~ "Restricted Area",
+    SHOT_DISTANCE > 4  & SHOT_DISTANCE <= 14 ~ "Paint/Short Mid",
+    SHOT_DISTANCE > 14 & SHOT_DISTANCE <= 22 ~ "Long Mid-Range",
+    SHOT_DISTANCE > 22 ~ "Three-Pointer"
+  ))
+
+zone_freq <- df1 %>%
+  group_by(SEASON_1, shot_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(SEASON_1) %>%
+  mutate(percent = count / sum(count))
+
+plot3 <- ggplot(zone_freq, aes(x = as.factor(SEASON_1), y = percent, fill = shot_zone)) +
+  geom_bar(stat = "identity", position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(values = hcl.colors(4, palette = "Zissou 1")) + 
+  theme_minimal() +
+  labs(title = "The Hollowing Out of the Mid-Range",
+       subtitle = "Percentage of shot attempts by zone (2004–2024)",
+       x = "Season", y = "Proportion of Total Shots",
+       fill = "Shot Zone")
+
+plot3
+```
+
+## The Evolution of the Center
+
+Many would think that this revolution only affected guards with their quick, shooting heavy gameplay. However, the most persuasive evidence of this human 
+trend is found in the league's center position. By examining the shot profiles 
+of the top ten Centers by volume, we see a radical shift. Players who once 
+lived exclusively within five feet of the basket are now expected space the 
+floor and shoot from distance, proving that this revolution spared no one, regardless of size or traditional role.
+
+```{r, echo = FALSE, message = FALSE, warning = FALSE}
+top_centers_2004 <- df_2004 %>%
+  filter(POSITION_GROUP == "C") %>%
+  group_by(PLAYER_NAME) %>%
+  summarise(
+    avg_distance = mean(SHOT_DISTANCE, na.rm = TRUE),
+    attempts = n(),
+    .groups = "drop"
+  ) %>%
+  filter(attempts >= 100) %>%
+  slice_max(attempts, n = 10) %>%
+  mutate(ERA = "2004")
+
+top_centers_2024 <- df_2024 %>%
+  filter(POSITION_GROUP == "C") %>%
+  group_by(PLAYER_NAME) %>%
+  summarise(
+    avg_distance = mean(SHOT_DISTANCE, na.rm = TRUE),
+    attempts = n(),
+    .groups = "drop"
+  ) %>%
+  filter(attempts >= 100) %>%
+  slice_max(attempts, n = 10) %>%
+  mutate(ERA = "2024")
+
+combined <- bind_rows(top_centers_2004, top_centers_2024)
+
+plot4 <- ggplot(combined, aes(x = reorder(PLAYER_NAME, avg_distance), 
+                     y = avg_distance, 
+                     fill = ERA)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = round(avg_distance, 1)), 
+            hjust = -0.2, size = 3.5) +
+  facet_wrap(~ ERA, scales = "free_y") +
+  coord_flip() +
+  scale_fill_manual(values = c("2004" = "steelblue", "2024" = "firebrick")) +
+  ylim(0, 22) +
+  theme_minimal(base_size = 13) +
+  theme(
+    legend.position = "none",
+    strip.text = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11)
+  ) +
+  labs(
+    title = "Evolution of Centers",
+    subtitle = "Average shot distance of the top 10 Centers by attempts: 2004 vs. 2024",
+    x = "Player",
+    y = "Average Shot Distance (ft)"
+  )
+
+plot4
+```
+
+## Why
+
+Why would an entire population of elite athletes fundamentally change their 
+behavior in less than a generation? The answer lies in the efficiency. The 
+"Points Per Shot" (PPS) heat map reveals that a 35% shooter from three-point 
+range is more efficient than a 45% shooter from the mid-range. The following interactive tools allow you to explore this incentive structure yourself. When 
+the "value" of a shot is weighted by its probability, the mid-range becomes inviable. 
+
+```{r, echo = FALSE, message = FALSE, warning = FALSE}
+pps_map <- all_shots %>%
+  mutate(
+    X_bin      = round(LOC_X / 1.5) * 1.5,
+    Y_bin      = round(LOC_Y / 1.5) * 1.5,
+    point_value = ifelse(SHOT_TYPE == "3PT Field Goal", 3, 2)
+  ) %>%
+  filter(LOC_X >= -25, LOC_X <= 25, LOC_Y >= 0, LOC_Y <= 75) %>%
+  group_by(X_bin, Y_bin) %>%
+  summarise(
+    attempts = n(),
+    points   = sum(ifelse(SHOT_MADE == TRUE, point_value, 0)),
+    pps      = points / attempts,
+    .groups  = "drop"
+  ) %>%
+  filter(attempts >= 20)
+
+plot2 <- ggplot(pps_map, aes(x = X_bin, y = Y_bin, fill = pps)) +
+  geom_tile() +
+  scale_fill_gradient2(
+    low      = "blue",
+    mid      = "white",
+    high     = "red",
+    midpoint = 1.0,
+    limits   = c(0.4, 1.6),
+    name     = "pps"
+  ) +
+  coord_fixed() +
+  theme_minimal(base_size = 13) +
+  labs(
+    title    = "NBA Points Per Shot by Court Zone (2004–2024)",
+    subtitle = "Red = high efficiency | Blue = low efficiency | Bins with <20 attempts removed",
+    x        = "Court Width (ft)",
+    y        = "Distance from Baseline (ft)"
+  )
+
+plot2
+```
+
+```{r, echo = FALSE, message = FALSE, warning = FALSE}
+knitr::include_url("https://dylanlee3.shinyapps.io/ShinyHeatMap/", height = "600px")
+```
+
+```{r, echo = FALSE, message = FALSE, warning = FALSE}
+knitr::include_url("https://dylanlee3.shinyapps.io/TheoreticalShiny/", height = "600px")
+```
+
+## Conclusion
+
+The "Three-Point Revolution" is thought to be a simple change in player preference, but as the has demonstrated, it was a fundamental restructuring of the sport driven by statistical efficiency. 
+The evidence is clear: the mid-range didn't disappear by accident. They were abandoned because the math of Expected Points Per Shot made them impractical. When we look at the evolution of the league's largest players, the Centers, we see the most profound evidence of this shift. If 7-footers are being pulled away from the basket just to keep their spots on the floor, it shows that the the stats mean more than they let on. It’s a force powerful enough to rewrite the instincts of the world's best athletes.
+Ultimately, the geography of the NBA court has been redrawn. The game today is faster, more spaced, and more efficient than ever before. Ultimately, this project is a reminder that in any competitive environment, people will always find the most efficient path to success. In the modern NBA, that path is being paved three points at a time.
+

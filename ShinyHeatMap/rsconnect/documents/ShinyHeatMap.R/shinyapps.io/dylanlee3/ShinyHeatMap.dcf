@@ -1,0 +1,12 @@
+name: ShinyHeatMap
+title: ShinyHeatMap
+username: dylanlee3
+account: dylanlee3
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 17171115
+bundleId: 11872711
+url: https://dylanlee3.shinyapps.io/ShinyHeatMap/
+version: 1
+asMultiple: FALSE
+asStatic: FALSE

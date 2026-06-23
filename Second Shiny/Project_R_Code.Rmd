@@ -1,0 +1,173 @@
+---
+title: "Project R Code"
+output: html_document
+date: "2026-04-19"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(ggridges)
+library(ggplot2)
+library(ggridges)
+library(dplyr)
+```
+
+
+Ridge plot of eras
+```{r}
+df_2004 <- read.csv("NBA_2004_Shots.csv") 
+df_2010 <- read.csv("NBA_2010_Shots.csv")
+df_2015 <- read.csv("NBA_2015_Shots.csv")
+df_2019 <- read.csv("NBA_2019_Shots.csv")
+df_2024 <- read.csv("NBA_2024_Shots.csv")
+
+all_shots <- bind_rows(df_2004, df_2010, df_2015, df_2019, df_2024)
+
+all_shots <- all_shots %>%
+  mutate(Decade = case_when(
+    SEASON_1 <= 2009 ~ "2000s",
+    SEASON_1 <= 2014 ~ "2010-14",
+    SEASON_1 <= 2019 ~ "2015-19",
+    SEASON_1 >= 2020 ~ "2020s"
+  )) %>%
+  filter(!is.na(SHOT_DISTANCE), SHOT_DISTANCE >= 0, SHOT_DISTANCE <= 35)
+
+all_shots$Decade <- factor(all_shots$Decade, 
+                           levels = c("2000s", "2010-14", "2015-19", "2020s"))
+
+ggplot(all_shots, aes(x = SHOT_DISTANCE, y = Decade, fill = Decade)) +
+  geom_density_ridges(alpha = 0.7, scale = 1.5,
+                      quantile_lines = TRUE, quantiles = 2) +
+  scale_fill_manual(values = c("2000s"   = "steelblue",
+                               "2010-14" = "mediumpurple",
+                               "2015-19" = "orange",
+                               "2020s"   = "firebrick")) +
+  scale_x_continuous(breaks = seq(0, 35, by = 5),
+                     labels = paste0(seq(0, 35, by = 5), " ft")) +
+  theme_ridges() +
+  theme(legend.position = "none") +
+  labs(title = "The Three-Point Revolution: Shot Distance by Era",
+       subtitle = "Vertical line shows median shot distance",
+       x = "Shot Distance (ft)", y = "Era")
+```
+
+Heatmap of pps
+```{r}
+pps_map <- all_shots %>%
+  mutate(
+    X_bin      = round(LOC_X / 1.5) * 1.5,
+    Y_bin      = round(LOC_Y / 1.5) * 1.5,
+    point_value = ifelse(SHOT_TYPE == "3PT Field Goal", 3, 2)
+  ) %>%
+  filter(LOC_X >= -25, LOC_X <= 25, LOC_Y >= 0, LOC_Y <= 75) %>%
+  group_by(X_bin, Y_bin) %>%
+  summarise(
+    attempts = n(),
+    points   = sum(ifelse(SHOT_MADE == TRUE, point_value, 0)),
+    pps      = points / attempts,
+    .groups  = "drop"
+  ) %>%
+  filter(attempts >= 20)
+
+ggplot(pps_map, aes(x = X_bin, y = Y_bin, fill = pps)) +
+  geom_tile() +
+  scale_fill_gradient2(
+    low      = "blue",
+    mid      = "white",
+    high     = "red",
+    midpoint = 1.0,
+    limits   = c(0.4, 1.6),
+    name     = "pps"
+  ) +
+  coord_fixed() +
+  theme_minimal(base_size = 13) +
+  labs(
+    title    = "NBA Points Per Shot by Court Zone (2004–2024)",
+    subtitle = "Red = high efficiency | Blue = low efficiency | Bins with <20 attempts removed",
+    x        = "Court Width (ft)",
+    y        = "Distance from Baseline (ft)"
+  )
+```
+
+Shot zone heatmap
+```{r}
+df1 <- all_shots %>%
+  mutate(shot_zone = case_when(
+    SHOT_DISTANCE <= 4 ~ "Restricted Area",
+    SHOT_DISTANCE > 4  & SHOT_DISTANCE <= 14 ~ "Paint/Short Mid",
+    SHOT_DISTANCE > 14 & SHOT_DISTANCE <= 22 ~ "Long Mid-Range",
+    SHOT_DISTANCE > 22 ~ "Three-Pointer"
+  ))
+
+zone_freq <- df1 %>%
+  group_by(SEASON_1, shot_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  group_by(SEASON_1) %>%
+  mutate(percent = count / sum(count))
+
+ggplot(zone_freq, aes(x = as.factor(SEASON_1), y = percent, fill = shot_zone)) +
+  geom_bar(stat = "identity", position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c("Restricted Area" = "firebrick",
+                               "Paint/Short Mid" = "orange",
+                               "Long Mid-Range"  = "steelblue",
+                               "Three-Pointer"   = "mediumpurple")) +
+  theme_minimal() +
+  labs(title = "The Hollowing Out of the Mid-Range",
+       subtitle = "Percentage of shot attempts by zone (2004–2024)",
+       x = "Season", y = "Proportion of Total Shots",
+       fill = "Shot Zone")
+```
+
+Evolution of the Center
+```{r}
+top_centers_2004 <- df_2004 %>%
+  filter(POSITION_GROUP == "C") %>%
+  group_by(PLAYER_NAME) %>%
+  summarise(
+    avg_distance = mean(SHOT_DISTANCE, na.rm = TRUE),
+    attempts = n(),
+    .groups = "drop"
+  ) %>%
+  filter(attempts >= 100) %>%
+  slice_max(attempts, n = 10) %>%
+  mutate(ERA = "2004")
+
+top_centers_2024 <- df_2024 %>%
+  filter(POSITION_GROUP == "C") %>%
+  group_by(PLAYER_NAME) %>%
+  summarise(
+    avg_distance = mean(SHOT_DISTANCE, na.rm = TRUE),
+    attempts = n(),
+    .groups = "drop"
+  ) %>%
+  filter(attempts >= 100) %>%
+  slice_max(attempts, n = 10) %>%
+  mutate(ERA = "2024")
+
+combined <- bind_rows(top_centers_2004, top_centers_2024)
+
+ggplot(combined, aes(x = reorder(PLAYER_NAME, avg_distance), 
+                     y = avg_distance, 
+                     fill = ERA)) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = round(avg_distance, 1)), 
+            hjust = -0.2, size = 3.5) +
+  facet_wrap(~ ERA, scales = "free_y") +
+  coord_flip() +
+  scale_fill_manual(values = c("2004" = "steelblue", "2024" = "firebrick")) +
+  ylim(0, 22) +
+  theme_minimal(base_size = 13) +
+  theme(
+    legend.position = "none",
+    strip.text = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11)
+  ) +
+  labs(
+    title = "Evolution of Centers",
+    subtitle = "Average shot distance of the top 10 Centers by attempts: 2004 vs. 2024",
+    x = "Player",
+    y = "Average Shot Distance (ft)"
+  )
+```
+
